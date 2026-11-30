@@ -385,7 +385,9 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .carregando.on{display:grid}
 .carregando .bx{width:min(460px,90vw);text-align:center}
 .carregando img{height:34px;margin-bottom:26px}
-.carregando b{font:700 19px var(--f-num);display:block;margin-bottom:6px}
+.carregando #cg-t{font:700 19px var(--f-num);display:block;margin-bottom:6px}
+.carregando .pz{display:inline-block;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0 4px;font-size:13px;line-height:1.6}
+.carregando .pz code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px}
 .carregando .sx{font-size:13.5px;color:var(--ink-2);line-height:1.5}
 .carregando input[type=file]{margin:6px 0;font-size:13px}
 @media (max-width:900px){.gate{grid-template-columns:1fr}.gate .gl{display:none}.gate .lg-m{display:block}}
@@ -447,7 +449,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 
 <script>
 let DADOS = /*__DADOS__*/null;
-const VERSAO = '1.1.0';
+const VERSAO = '1.1.1';
 const ONLINE = true;
 let SESSAO = null;
 </script>
@@ -1180,9 +1182,8 @@ RENDER.admin = () => {
         <dt>Gerada pelo motor</dt><dd>${esc(M.gerado)}</dd><dt>Carregada no banco</dt><dd>${v.concluida_em ? new Date(v.concluida_em).toLocaleString('pt-BR') : '—'} · ${esc(v.por || '—')}</dd>
         <dt>Vendas</dt><dd>${N0(v.linhas)}</dd><dt>Conferência</dt><dd>${CHECK.ok ? 'números conferidos com o relatório' : '<b style="color:var(--mc-red-700)">divergente</b>'}</dd></dl></div>
     <div class="card"><div class="cab"><h2>Atualizar a base</h2></div>
-      <p class="muted" style="font-size:13px;line-height:1.55;margin-bottom:14px">Gere a carga com o <b>build_sistema.py</b> (arquivo <b>_carga/carga_cobranca_….json</b>) e envie aqui, com os PDFs do relatório e da apresentação. O banco confere o número de vendas e o total a cobrar: se não bater, a carga é descartada e a base atual continua no ar.</p>
-      <div class="campo"><label for="a-carga">Arquivo da carga (.json)</label><input type="file" id="a-carga" accept=".json,application/json"></div>
-      <div class="campo"><label for="a-pdfs">PDFs do relatório e da apresentação</label><input type="file" id="a-pdfs" accept=".pdf,application/pdf" multiple></div>
+      <p class="muted" style="font-size:13px;line-height:1.55;margin-bottom:14px">Gere a carga com o <b>build_sistema.py</b> (ele deixa na pasta <b>_carga</b> o .json e os 2 PDFs) e envie os 3 arquivos aqui. O banco confere o número de vendas e o total a cobrar: se não bater, a carga é descartada e a base atual continua no ar.</p>
+      <div class="campo"><label for="a-arqs">Arquivos da pasta _carga (o .json e os 2 PDFs · Ctrl+A)</label><input type="file" id="a-arqs" accept=".json,.pdf,application/json,application/pdf" multiple></div>
       <button class="btn pri" id="a-enviar">${ic('exportar')}Enviar nova base</button>
       <div class="prog" id="a-prog-w" hidden><i id="a-prog"></i></div><p class="muted" id="a-msg" style="font-size:13px"></p></div>
   </div>
@@ -1209,11 +1210,11 @@ async function salvaUsuario(email, papel, ativo) {
   catch (e) { toast('⚠ ' + msgErro(e), 7000); }
 }
 async function enviarBase() {
-  const f = document.getElementById('a-carga').files[0], msg = document.getElementById('a-msg');
-  if (!f) { msg.textContent = 'Escolha o arquivo da carga.'; return; }
+  const msg = document.getElementById('a-msg'); let a;
+  try { a = separaArquivos(document.getElementById('a-arqs').files); } catch (e) { msg.textContent = '⚠ ' + e.message; return; }
   const btn = document.getElementById('a-enviar'), pw = document.getElementById('a-prog-w'), pb = document.getElementById('a-prog');
   btn.disabled = true; pw.hidden = false;
-  try { const r = await enviaCarga(JSON.parse(await f.text()), [...document.getElementById('a-pdfs').files], (p, t) => { pb.style.width = p + '%'; if (t) msg.textContent = t; });
+  try { const r = await enviaCarga(JSON.parse(await a.json.text()), a.pdfs, (p, t) => { pb.style.width = p + '%'; if (t) msg.textContent = t; });
     msg.textContent = `Base no ar: ${N0(r.linhas)} vendas, ${N0(r.a_cobrar)} a cobrar.${r.pdfsFaltando.length ? ' PDFs não enviados: ' + r.pdfsFaltando.join(', ') + '.' : ''} Recarregando…`;
     setTimeout(() => location.reload(), 1800);
   } catch (e) { msg.textContent = '⚠ ' + msgErro(e); btn.disabled = false; }
@@ -1427,14 +1428,19 @@ async function enviaCarga(o, pdfs, prog) {
   prog(100, 'Base no ar.');
   return Object.assign({}, r, {pdfsFaltando:falt});
 }
+function separaArquivos(lista) {
+  const fs = [...lista], js = fs.filter(f => /\.json$/i.test(f.name)), pdfs = fs.filter(f => /\.pdf$/i.test(f.name));
+  if (js.length !== 1) throw new Error(js.length ? 'Escolha só um arquivo .json de carga.' : 'Falta o arquivo da carga (carga_cobranca_….json).');
+  return {json:js[0], pdfs};
+}
 function semBase() {
-  cg('Nenhuma base no ar', `Envie a carga gerada pelo <b>build_sistema.py</b> (pasta _carga) e os PDFs.<br><br>
-    <input type="file" id="sb-carga" accept=".json,application/json"><br><input type="file" id="sb-pdfs" accept=".pdf,application/pdf" multiple><br><br>
-    <button class="btn pri" id="sb-enviar">Enviar base</button><div id="sb-msg" style="margin-top:10px"></div>`, 0);
+  cg('Nenhuma base no ar', `<div class="pz">1. Clique em <b>Escolher arquivos</b> abaixo.<br>2. Abra a pasta <code>1_Sistemas\\Cobranca Inadimplencia\\_carga</code>.<br>3. Selecione os 3 arquivos (Ctrl+A) e clique em Abrir.<br>4. Clique em <b>Enviar base</b>.</div><br>
+    <input type="file" id="sb-arqs" accept=".json,.pdf,application/json,application/pdf" multiple><br><br>
+    <button class="btn pri" id="sb-enviar">Enviar base</button><div id="sb-msg" style="margin-top:10px;font-weight:600"></div>`, 0);
   $id('sb-enviar').onclick = async () => {
-    const f = $id('sb-carga').files[0]; if (!f) { $id('sb-msg').textContent = 'Escolha o arquivo da carga.'; return; }
+    let a; try { a = separaArquivos($id('sb-arqs').files); } catch (e) { $id('sb-msg').textContent = '⚠ ' + e.message; return; }
     $id('sb-enviar').disabled = true;
-    try { await enviaCarga(JSON.parse(await f.text()), [...$id('sb-pdfs').files], (p, t) => { $id('cg-p').style.width = p + '%'; $id('sb-msg').textContent = t || ''; }); location.reload(); }
+    try { await enviaCarga(JSON.parse(await a.json.text()), a.pdfs, (p, t) => { $id('cg-p').style.width = p + '%'; $id('sb-msg').textContent = t || ''; }); location.reload(); }
     catch (e) { $id('sb-msg').textContent = '⚠ ' + msgErro(e); $id('sb-enviar').disabled = false; }
   };
 }
