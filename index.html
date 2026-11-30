@@ -390,6 +390,22 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .carregando .pz code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px}
 .carregando .sx{font-size:13.5px;color:var(--ink-2);line-height:1.5}
 .carregando input[type=file]{margin:6px 0;font-size:13px}
+.cu{text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--sh-1);max-width:560px;margin:12px auto 0}
+.carregando .bx:has(.cu){width:min(620px,94vw)}
+.cu .arq{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1.5px dashed #D9CFD1;border-radius:12px;margin-bottom:10px}
+.cu .arq b{font:600 14px var(--f-txt)}
+.cu .arq span{font-size:12.5px;color:var(--ink-3)}
+.cu .arq.ok{border-style:solid;border-color:var(--mc-green-600);background:var(--green-50)}
+.cu details{font-size:13px;color:var(--ink-2);margin:4px 0 12px}
+.cu .res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.cu .res div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.cu .res b{display:block;font:700 20px var(--f-num)}
+.cu .res span{font-size:12px;color:var(--ink-3)}
+.cu .dt{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+.cu .dt label{font-size:12px;font-weight:600;color:var(--ink-3);display:flex;flex-direction:column;gap:4px}
+.cu .msg{font-size:13px;font-weight:600;margin-top:10px;min-height:18px}
+.cu .av{font-size:13px;line-height:1.5;margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--blue-50);color:#0B5590}
+.cu .av.al{background:var(--red-50);color:var(--mc-red-700)}
 @media (max-width:900px){.gate{grid-template-columns:1fr}.gate .gl{display:none}.gate .lg-m{display:block}}
 @media (max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
 @media (max-width:900px){
@@ -449,8 +465,9 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 
 <script>
 let DADOS = /*__DADOS__*/null;
-const VERSAO = '1.1.1';
+const VERSAO = '1.2.0';
 const ONLINE = true;
+const TXT = {"desc": {"Classificação": "Situação da venda pela regra de cobrança: Inadimplente MC + CEF, Inadimplente MC, Inadimplente CEF, Adimplente; na carteira CRI, Inadimplente CEF ou Sem pendência CEF.", "Carteira": "MC ou CRI, conforme a coluna VENDA CRI do 118. Na carteira CRI só a parcela da Caixa é cobrada.", "Empreendimento": "Nome do empreendimento como vem do 118 (sem acento).", "Unidade": "Unidade vendida.", "Venda (obra+nº)": "Código da venda no UAU: obra + número da venda. Identifica a venda; uma linha por venda.", "Cliente": "Primeiro comprador da venda no 118.", "CPF": "CPF (11 dígitos) ou CNPJ (14 dígitos) do comprador, mantido como texto com zeros à esquerda.", "Data da venda": "Data da venda no 118.", "Status venda": "Status da venda no 118 (Normal ou Quitado nas ativas; outro status só quando o contrato está na rotina fiador).", "Finalidade": "Finalidade da venda no 118.", "Status escritura": "Status da escritura no 118. Vazio quando o 118 não informa.", "Tipo venda": "Tipo de venda no 118.", "Saldo devedor": "Saldo devedor da venda no 118. Zerado quando passa de 1,5 vez o valor da venda (valor sem sentido na origem).", "Dívida MC (118)": "Dívida com a Metrocasa: inadimplência corrigida do 118; usa a bruta quando a corrigida passa de 1,5 vez o valor da venda.", "Dívida CEF (rotina)": "Parcelas da Caixa debitadas da Metrocasa como fiadora na rotina de {CEF}.", "Atraso CEF (dias)": "Maior atraso, em dias, do contrato na rotina fiador. Vazio quando a venda não está na rotina.", "Dívida MC cobrável": "Parte da dívida com a Metrocasa que entra na cobrança. Zero na carteira CRI.", "Total a cobrar": "Dívida MC cobrável + Dívida CEF.", "Observação": "Pontos de conferência: dívida MC maior que o saldo devedor, CRI com dívida MC não cobrada, rotina em venda fora das ativas."}, "fontes": ["Relatório 118 (UAU) · posição de {118}: vendas, carteira, dívida com a Metrocasa e saldo devedor.", "Rotina fiador da Caixa · débito de {CEF}: parcelas pagas pela Metrocasa como fiadora."], "regras": ["Universo: vendas ativas (Normal ou Quitado, finalidades Venda aprovada, Recompra, Repasse futuro, Transferência assistida, Solicitação de distrato de venda e Processo retomada), mais os contratos da rotina fiador em vendas fora das ativas.", "Inadimplente: dívida com a Metrocasa maior que zero ou parcela da Caixa em atraso.", "Quando a venda deve às duas, a classificação mostra as duas pendências (Inadimplente MC + CEF).", "Carteira CRI: só a parcela da Caixa entra na cobrança; a dívida com a Metrocasa fica registrada e fora do total.", "Rotina fiador ligada à venda pelo contrato da Caixa (vínculo da Movimentação Financeira guardado no banco); sem contrato, pelo CPF (venda ativa mais recente).", "Avalista: fora desta versão (o 118 não traz avalistas).", "Datas diferentes: dívida com a Metrocasa de {118}; parcela da Caixa de {CEF}."]};
 let SESSAO = null;
 </script>
 <script type="text/x-app" id="app-src">
@@ -816,7 +833,12 @@ RENDER.conf = () => {
   const pgs = Math.max(1, Math.ceil(L.length / S.per)); if (S.confPage > pgs) S.confPage = pgs;
   const pg = L.slice((S.confPage - 1) * S.per, S.confPage * S.per);
   const val = tab === 'cri' ? soma(L, 'mc') : soma(L, 'tot');
+  const NL = (M.rotina && M.rotina.naoLocalizados) || [];
   document.getElementById('view').innerHTML = `
+  ${NL.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--red-100)"><div class="cab"><h2>Rotina fiador sem venda no 118 <small>${N0(NL.length)} contratos · ${V2(NL.reduce((a, x) => a + x.valor, 0))} pagos à Caixa · fora do total a cobrar</small></h2></div>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">Contratos da rotina que não foram ligados a nenhuma venda: o contrato da Caixa não está no vínculo da Movimentação Financeira e o CPF não está no 118 (em geral, o financiamento está no nome do 2º comprador). Localizar a venda e cobrar à parte.</p>
+    <div class="tabw" style="max-height:260px"><table class="t"><thead><tr><th>Mutuário na Caixa</th><th>Empreendimento na rotina</th><th>Contrato Caixa</th><th class="r">Parcela paga</th><th class="r">Atraso</th></tr></thead><tbody>
+    ${NL.map(x => `<tr><td><b>${esc(tc(x.nome))}</b><span class="sub">${mascCPF(x.cpf)}</span></td><td>${esc(tc(x.emp))}</td><td>${esc(x.contrato)}</td><td class="r cef">${V2(x.valor)}</td><td class="r">${x.atraso == null ? '—' : x.atraso + ' d'}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
   <div class="abas" role="tablist">${Object.entries(CONF).map(([k, c]) => { const l = R.filter(c.teste);
     return `<button class="aba" role="tab" data-ctab="${k}" aria-selected="${k === tab}"><b class="n">${N0(l.length)}</b><span>${c.nome}</span></button>`; }).join('')}</div>
   <div class="explica"><div class="card"><h3>O que é</h3><p>${C.oque}</p></div><div class="card"><h3>O que fazer</h3><p>${C.fazer}</p></div></div>
@@ -869,12 +891,13 @@ const ESCOPO = {
   all: {nome:'Base completa', curto:'BASE_COMPLETA'},
   conf: {nome:'Lista de conferência', curto:'CONFERENCIA'},
 };
-const FORMATO = {
+const FORMATO_TODOS = {
   xlsx: {nome:'Excel', desc:'Planilha formatada: Resumo, dados, análises, dicionário e inconsistências.', ext:'xlsx'},
   csv: {nome:'CSV', desc:'Texto separado por ponto e vírgula, para importar em outros sistemas.', ext:'csv'},
-  pdfA: {nome:'Relatório executivo', desc:'PDF A4 para consulta e conferência.', pdf:0},
-  pdfB: {nome:'Apresentação executiva', desc:'PDF 16:9 para reunião e diretoria.', pdf:1},
+  pdfA: {nome:'Relatório executivo', desc:'PDF A4 para consulta e conferência.', pdf:(DADOS.meta.pdfs || []).findIndex(p => !/apresenta/i.test(p.nome))},
+  pdfB: {nome:'Apresentação executiva', desc:'PDF 16:9 para reunião e diretoria.', pdf:(DADOS.meta.pdfs || []).findIndex(p => /apresenta/i.test(p.nome))},
 };
+const FORMATO = Object.fromEntries(Object.entries(FORMATO_TODOS).filter(([k, f]) => f.pdf == null || M.pdfs[f.pdf]));
 const HIST_K = 'mc-cobranca-exportacoes';
 const pdfAttr = (p, j) => ONLINE ? `href="#" data-pdf="${j}"` : `href="${esc(p.href)}" target="_blank" rel="noopener"`;
 async function abrePDF(j) {
@@ -1069,7 +1092,7 @@ RENDER.exportar = () => {
       ${e.escopo === 'conf' ? `<div class="campo" style="margin-top:16px;max-width:420px"><label for="x-conf">Qual lista</label><select class="sel" id="x-conf">${Object.entries(CONF).map(([k, c]) => `<option value="${k}" ${e.conf === k ? 'selected' : ''}>${c.nome} (${N0(R.filter(c.teste).length)})</option>`).join('')}</select></div>` : ''}
       ${e.escopo === 'all' && nFiltros(S.f) ? `<div class="aviso az" style="margin-top:16px">${ic('sobre')}<span>Há filtros ativos na fila (${esc(descFiltros(S.f).slice(1).join(' · '))}). Eles <b>não</b> serão aplicados: a base completa sai com as ${N0(TOTAIS.n)} vendas.</span></div>` : ''}`;
   } else if (e.passo === 2) {
-    corpo = `<div class="opcoes" role="radiogroup">${Object.entries(FORMATO).map(([k, f]) => `<button class="op" role="radio" data-formato="${k}" aria-checked="${e.formato === k}"><b>${f.nome}</b><span>${f.desc}</span></button>`).join('')}</div>
+    corpo = `<div class="opcoes" role="radiogroup">${Object.entries(FORMATO).filter(([k, f]) => f.pdf == null || M.pdfs[f.pdf]).map(([k, f]) => `<button class="op" role="radio" data-formato="${k}" aria-checked="${e.formato === k}"><b>${f.nome}</b><span>${f.desc}</span></button>`).join('')}</div>
       ${pdf ? `<div class="aviso az" style="margin-top:16px">${ic('sobre')}<span>Os PDFs são gerados pelo motor do relatório a partir desta mesma base (números conferidos) e sempre trazem a <b>base completa</b>: filtros e seleção não se aplicam.</span></div>` : ''}`;
   } else if (e.passo === 3 && !pdf) {
     const sug = nomeArquivo(e.escopo, FORMATO[e.formato].ext);
@@ -1130,8 +1153,8 @@ RENDER.exportar = () => {
     <div class="er dest"><div class="t">Base completa</div><b class="n">${N0(TOTAIS.n)}</b><p>Todas as vendas e as ${KEYS.length} colunas, sem filtro, mesmo com filtros ativos na fila.</p>
       <div class="bt"><button class="btn pri" data-rapida="all:xlsx">${ic('xls')}Excel</button><button class="btn ghost" data-rapida="all:csv">${ic('csv')}CSV</button></div></div>
   </div>
-  <div class="sec-t">Relatórios oficiais desta base</div>
-  <div class="pdfs">${M.pdfs.map((p, j) => `<a class="pdf ${j ? 'h' : ''}" ${pdfAttr(p, j)}><span class="ic">PDF</span><span><b>${esc(p.nome)}</b><small>${esc(p.formato)} · posição ${M.posicao118}</small><p>${esc(p.desc)}</p></span></a>`).join('')}</div>
+  ${M.pdfs.length ? `<div class="sec-t">Relatórios oficiais desta base</div>
+  <div class="pdfs">${M.pdfs.map((p, j) => `<a class="pdf ${j ? 'h' : ''}" ${pdfAttr(p, j)}><span class="ic">PDF</span><span><b>${esc(p.nome)}</b><small>${esc(p.formato)} · posição ${M.posicao118}</small><p>${esc(p.desc)}</p></span></a>`).join('')}</div>` : ''}
   <div class="sec-t">Exportação personalizada</div>
   <div class="card">
     <div class="stepper">${passos.map((t, j) => `<button data-passo="${j + 1}" ${e.passo === j + 1 ? 'aria-current="step"' : ''} class="${e.passo > j + 1 ? 'feito' : ''}" ${j + 1 > e.passo && !(j + 1 <= 4) ? 'disabled' : ''}><span class="bo">${e.passo > j + 1 ? '✓' : j + 1}</span><span class="lb">${t}</span></button>`).join('')}</div>
@@ -1181,11 +1204,7 @@ RENDER.admin = () => {
       <dl class="resumo-cfg"><dt>Posição</dt><dd>118 de ${M.posicao118} · Caixa de ${M.posicaoCEF}</dd><dt>Arquivo de origem</dt><dd>${esc(M.base)}</dd>
         <dt>Gerada pelo motor</dt><dd>${esc(M.gerado)}</dd><dt>Carregada no banco</dt><dd>${v.concluida_em ? new Date(v.concluida_em).toLocaleString('pt-BR') : '—'} · ${esc(v.por || '—')}</dd>
         <dt>Vendas</dt><dd>${N0(v.linhas)}</dd><dt>Conferência</dt><dd>${CHECK.ok ? 'números conferidos com o relatório' : '<b style="color:var(--mc-red-700)">divergente</b>'}</dd></dl></div>
-    <div class="card"><div class="cab"><h2>Atualizar a base</h2></div>
-      <p class="muted" style="font-size:13px;line-height:1.55;margin-bottom:14px">Gere a carga com o <b>build_sistema.py</b> (ele deixa na pasta <b>_carga</b> o .json e os 2 PDFs) e envie os 3 arquivos aqui. O banco confere o número de vendas e o total a cobrar: se não bater, a carga é descartada e a base atual continua no ar.</p>
-      <div class="campo"><label for="a-arqs">Arquivos da pasta _carga (o .json e os 2 PDFs · Ctrl+A)</label><input type="file" id="a-arqs" accept=".json,.pdf,application/json,application/pdf" multiple></div>
-      <button class="btn pri" id="a-enviar">${ic('exportar')}Enviar nova base</button>
-      <div class="prog" id="a-prog-w" hidden><i id="a-prog"></i></div><p class="muted" id="a-msg" style="font-size:13px"></p></div>
+    <div class="card"><div class="cab"><h2>Atualizar a base <small>118 + rotina fiador do mês</small></h2></div><div id="carga-ui"></div></div>
   </div>
   <div class="card" style="margin-top:18px"><div class="cab"><h2>Acessos <small>quem pode abrir o sistema</small></h2></div>
     <div class="fl" style="margin-bottom:10px"><input class="inp" id="u-email" type="email" placeholder="e-mail do login" style="max-width:320px;flex:1 1 240px">
@@ -1194,6 +1213,7 @@ RENDER.admin = () => {
     <p class="muted" style="font-size:12.5px;margin-bottom:14px">A pessoa precisa ter login no Supabase (o mesmo do Tabelão, Recompras e Acompanhamento). Se não tiver, crie em Authentication → Users e depois libere aqui.</p>
     <div id="u-lista" class="tabw"><div class="vazio">Carregando…</div></div></div>`;
   carregaUsuarios();
+  telaCarga(document.getElementById('carga-ui'), {base:{n:TOTAIS.n, ni:TOTAIS.ni, vt:TOTAIS.vt, pos:M.posicao118}});
 };
 async function carregaUsuarios() {
   try { const l = await rpc('cob_usuarios'); const el = document.getElementById('u-lista'); if (!el) return;
@@ -1209,17 +1229,6 @@ async function salvaUsuario(email, papel, ativo) {
   try { await rpc('cob_usuario_salvar', {p_email:email, p_papel:papel, p_ativo:ativo}); toast(ic('ok') + ' Acesso salvo: ' + esc(email)); carregaUsuarios(); }
   catch (e) { toast('⚠ ' + msgErro(e), 7000); }
 }
-async function enviarBase() {
-  const msg = document.getElementById('a-msg'); let a;
-  try { a = separaArquivos(document.getElementById('a-arqs').files); } catch (e) { msg.textContent = '⚠ ' + e.message; return; }
-  const btn = document.getElementById('a-enviar'), pw = document.getElementById('a-prog-w'), pb = document.getElementById('a-prog');
-  btn.disabled = true; pw.hidden = false;
-  try { const r = await enviaCarga(JSON.parse(await a.json.text()), a.pdfs, (p, t) => { pb.style.width = p + '%'; if (t) msg.textContent = t; });
-    msg.textContent = `Base no ar: ${N0(r.linhas)} vendas, ${N0(r.a_cobrar)} a cobrar.${r.pdfsFaltando.length ? ' PDFs não enviados: ' + r.pdfsFaltando.join(', ') + '.' : ''} Recarregando…`;
-    setTimeout(() => location.reload(), 1800);
-  } catch (e) { msg.textContent = '⚠ ' + msgErro(e); btn.disabled = false; }
-}
-
 /* ====================================================================== toast */
 let tTimer;
 function toast(html, ms = 3500) { const t = document.getElementById('toast'); t.innerHTML = html.replace('<svg', '<svg width="16" height="16"'); t.classList.add('on'); clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('on'), ms); }
@@ -1234,7 +1243,6 @@ document.addEventListener('click', ev => {
   if (ds.sair !== undefined) { sair(); return; }
   if (ds.uset) { const u = JSON.parse(ds.uset); if (!u.a && !confirm('Bloquear o acesso de ' + u.e + '?')) return; salvaUsuario(u.e, u.p, u.a); return; }
   if (t.id === 'u-salvar') { const em = document.getElementById('u-email').value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { toast('Informe um e-mail válido.'); return; } salvaUsuario(em, document.getElementById('u-papel').value, true); return; }
-  if (t.id === 'a-enviar') { enviarBase(); return; }
   if (ds.acao) { const a = JSON.parse(ds.acao); if (a.fila) vaiFila(a.fila); return; }
   if (ds.rapida) { rapida(ds.rapida); return; }
   if (ds.copia !== undefined) { navigator.clipboard?.writeText(ds.copia).then(() => toast(ic('ok') + ' Copiado'), () => toast('Não foi possível copiar')); return; }
@@ -1428,21 +1436,176 @@ async function enviaCarga(o, pdfs, prog) {
   prog(100, 'Base no ar.');
   return Object.assign({}, r, {pdfsFaltando:falt});
 }
-function separaArquivos(lista) {
-  const fs = [...lista], js = fs.filter(f => /\.json$/i.test(f.name)), pdfs = fs.filter(f => /\.pdf$/i.test(f.name));
-  if (js.length !== 1) throw new Error(js.length ? 'Escolha só um arquivo .json de carga.' : 'Falta o arquivo da carga (carga_cobranca_….json).');
-  return {json:js[0], pdfs};
+/* ====================================================================== motor da base no navegador
+   Mesmas regras do build.py do relatório (2_Relatorios/Relatorio_Cobranca_Inadimplencia), sobre o 118 e a rotina fiador do mês.
+   Rotina -> venda: contrato da Caixa (vínculo da Movimentação Financeira guardado no banco), senão CPF (venda ativa mais recente). */
+const FINS_ATIVAS = new Set(['SOLICIT. DE DISTRATO DE VENDA', 'VENDA APROVADA', 'VENDA APROVADA - RECOMPRA', 'VENDA APROVADA - REPASSE FUTURO',
+  'VENDA APROVADA - TRANSFERENCIA ASSISTIDA', 'TRANSFERENCIA ASSISTIDA', 'PROCESSO RETOMADA']);
+const COLS_BASE = ['Classificação', 'Carteira', 'Empreendimento', 'Unidade', 'Venda (obra+nº)', 'Cliente', 'CPF', 'Data da venda', 'Status venda', 'Finalidade',
+  'Status escritura', 'Tipo venda', 'Saldo devedor', 'Dívida MC (118)', 'Dívida CEF (rotina)', 'Atraso CEF (dias)', 'Dívida MC cobrável', 'Total a cobrar', 'Observação'];
+const ORD_CL = ['Inadimplente MC + CEF', 'Inadimplente MC', 'Inadimplente CEF', 'Adimplente', 'CRI · Inadimplente CEF', 'CRI · Sem pendência CEF'];
+const saM = v => v == null ? '' : String(v).replace(/\uFFFD/g, '').replace(/_x000D_/g, '').replace(/\r/g, '').normalize('NFKD').replace(/[^\x00-\x7F]/g, '').toUpperCase().trim();
+const digM = v => String(v ?? '').replace(/\D/g, '');
+const numM = v => v == null || v === '' ? NaN : typeof v === 'number' ? v : Number(String(v).trim());
+const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const isoM = v => {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+  const t = String(v).trim(); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : null;
+};
+let XLSXP = null;
+function carregaXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return XLSXP || (XLSXP = new Promise((ok, err) => { const sc = document.createElement('script'); sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    sc.onload = ok; sc.onerror = () => { XLSXP = null; err(new Error('Não foi possível carregar o leitor de Excel (precisa de internet).')); }; document.head.appendChild(sc); }));
 }
-function semBase() {
-  cg('Nenhuma base no ar', `<div class="pz">1. Clique em <b>Escolher arquivos</b> abaixo.<br>2. Abra a pasta <code>1_Sistemas\\Cobranca Inadimplencia\\_carga</code>.<br>3. Selecione os 3 arquivos (Ctrl+A) e clique em Abrir.<br>4. Clique em <b>Enviar base</b>.</div><br>
-    <input type="file" id="sb-arqs" accept=".json,.pdf,application/json,application/pdf" multiple><br><br>
-    <button class="btn pri" id="sb-enviar">Enviar base</button><div id="sb-msg" style="margin-top:10px;font-weight:600"></div>`, 0);
-  $id('sb-enviar').onclick = async () => {
-    let a; try { a = separaArquivos($id('sb-arqs').files); } catch (e) { $id('sb-msg').textContent = '⚠ ' + e.message; return; }
-    $id('sb-enviar').disabled = true;
-    try { await enviaCarga(JSON.parse(await a.json.text()), a.pdfs, (p, t) => { $id('cg-p').style.width = p + '%'; $id('sb-msg').textContent = t || ''; }); location.reload(); }
-    catch (e) { $id('sb-msg').textContent = '⚠ ' + msgErro(e); $id('sb-enviar').disabled = false; }
+async function lePlanilha(f) { await carregaXLSX(); return XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false, dense:true}); }
+const linhasAba = ws => XLSX.utils.sheet_to_json(ws, {defval:null, raw:true});
+const COLS_118 = ['Obra_Ven', 'Num_Ven', 'StatusVenda', 'Finalidade', 'InadimplenteCorrig', 'Inadimplencia', 'VlrVenda', 'SaldoDevedor', 'VENDA CRI',
+  'Empreendimento', 'Unid', 'Cliente', 'CPF', 'Data_Ven', 'StatusEscritura', 'TipoVenda'];
+function abaRotina(wb) {
+  const col = (cs, ch) => cs.find(c => saM(c).includes(ch));
+  let melhor = null;
+  for (const n of wb.SheetNames) {
+    const L = linhasAba(wb.Sheets[n]); if (!L.length) continue; const cs = Object.keys(L[0]);
+    if (col(cs, 'NUMERO CONTRATO') && col(cs, 'VALOR DA PARCELA') && col(cs, 'CPF') && (!melhor || L.length > melhor.L.length))
+      melhor = {n, L, c:{ctr:col(cs, 'NUMERO CONTRATO'), cpf:col(cs, 'CPF'), nome:col(cs, 'NOME MUTUARIO'), atraso:col(cs, 'DIAS DE ATRASO'),
+        valor:col(cs, 'VALOR DA PARCELA'), emp:col(cs, 'EMPREENDIMENTO'), lanc:col(cs, 'LANCAMENTO')}};
+  }
+  return melhor;
+}
+function motorBase(L118, rot, mapa) {
+  // ---- 118
+  const falta = COLS_118.filter(c => !(c in (L118[0] || {})));
+  if (falta.length) throw new Error('Esse arquivo não parece o Relatório 118: faltam as colunas ' + falta.join(', ') + '.');
+  const vis = new Map(), todas = [];
+  L118.forEach((x, i) => {
+    const key = String(x.Obra_Ven ?? '').trim() + String(x.Num_Ven ?? '').trim().replace(/\.0$/, '');
+    const fin = saM(x.Finalidade), ativa = (x.StatusVenda === 'Normal' || x.StatusVenda === 'Quitado') && FINS_ATIVAS.has(fin);
+    const bruta = ['NORMAL', 'QUITADO', 'CANCELADA'].includes(saM(x.StatusVenda)) && FINS_ATIVAS.has(fin);
+    const corr = numM(x.InadimplenteCorrig), bru = numM(x.Inadimplencia), vgv = numM(x.VlrVenda), sd = numM(x.SaldoDevedor), v0 = isNaN(vgv) ? 0 : vgv;
+    let div = !isNaN(corr) && corr <= v0 * 1.5 ? corr : bru; div = isNaN(div) ? 0 : Math.max(0, div);
+    const saldo = !isNaN(sd) && sd <= v0 * 1.5 ? sd : 0;
+    const o = {i, key, x, fin, ativa, bruta, div:r2(div), saldo:r2(saldo), cpf:digM(x.CPF).padStart(11, '0'), data:isoM(x.Data_Ven)};
+    todas.push(o);
+    const ant = vis.get(key); if (!ant || (o.ativa && !ant.ativa)) vis.set(key, o);     // uma linha por venda, preferindo a ativa
+  });
+  // ---- rotina -> venda
+  const porData = a => a.slice().sort((p, q) => (q.data || '').localeCompare(p.data || '') || p.i - q.i);
+  const cpfAt = new Map(), cpfBr = new Map(), brutas = new Set();
+  porData(todas.filter(o => o.ativa)).forEach(o => { if (!cpfAt.has(o.cpf)) cpfAt.set(o.cpf, o.key); });
+  porData(todas.filter(o => o.bruta)).forEach(o => { brutas.add(o.key); if (!cpfBr.has(o.cpf)) cpfBr.set(o.cpf, o.key); });
+  const c = rot.c, P = rot.L.filter(r => r[c.ctr] != null && String(r[c.ctr]).trim() !== '');
+  if (!P.length) throw new Error('A rotina fiador não tem nenhuma linha com número de contrato.');
+  const porCpf = new Map();
+  P.forEach(r => { const k = digM(r[c.cpf]).padStart(11, '0'); let g = porCpf.get(k);
+    if (!g) porCpf.set(k, g = {cpf:k, ctr:digM(r[c.ctr]), nome:r[c.nome], emp:c.emp ? r[c.emp] : '', parc:0, dev:0, atraso:null});
+    g.parc++; const v = numM(r[c.valor]); if (!isNaN(v)) g.dev += v; const a = numM(r[c.atraso]); if (!isNaN(a)) g.atraso = g.atraso == null ? a : Math.max(g.atraso, a); });
+  let nCtr = 0, nCpf = 0; const nl = [], rk = new Map();
+  for (const g of porCpf.values()) {
+    let k = mapa[g.ctr.slice(0, 12)], via = 'contrato';
+    if (!k || !brutas.has(k)) { k = cpfAt.get(g.cpf) || cpfBr.get(g.cpf); via = 'cpf'; }
+    if (!k) { nl.push({nome:saM(g.nome), cpf:g.cpf, contrato:g.ctr, emp:saM(g.emp), valor:r2(g.dev), atraso:g.atraso}); continue; }
+    if (rk.has(k)) continue;                                   // mesma venda por dois CPFs: vale o primeiro (como no motor do relatório)
+    via === 'contrato' ? nCtr++ : nCpf++;
+    rk.set(k, {dev:r2(g.dev), atraso:g.atraso, parc:g.parc});
+  }
+  // ---- universo e classificação
+  const U = [...vis.values()].filter(o => o.ativa || rk.has(o.key));
+  const linhas = U.map(o => {
+    const x = o.x, r = rk.get(o.key), cef = r ? r.dev : 0, cart = x['VENDA CRI'] == null ? 'MC' : String(x['VENDA CRI']).trim(), cri = cart === 'CRI';
+    const mcc = cri ? 0 : o.div, tot = r2(mcc + cef);
+    const cl = cri ? (cef > 0 ? ORD_CL[4] : ORD_CL[5]) : mcc > 0 && cef > 0 ? ORD_CL[0] : mcc > 0 ? ORD_CL[1] : cef > 0 ? ORD_CL[2] : ORD_CL[3];
+    let obs = '';
+    if (cri && o.div > 0) obs = 'CRI com dívida MC (não cobrada)';
+    if (o.div > o.saldo + 1 && o.div > 0) obs = (obs + ' Dívida MC maior que o saldo devedor: conferir no UAU').trim();
+    if (!o.ativa) obs = (obs + ' Rotina em venda fora das ativas (' + String(x.StatusVenda) + ' / ' + o.fin + ')').trim();
+    const t = v => { const z = saM(v); return z || null; };
+    return {'Classificação':cl, 'Carteira':cart, 'Empreendimento':t(x.Empreendimento), 'Unidade':t(x.Unid), 'Venda (obra+nº)':o.key, 'Cliente':t(x.Cliente),
+      'CPF':o.cpf, 'Data da venda':o.data, 'Status venda':x.StatusVenda == null ? null : String(x.StatusVenda), 'Finalidade':o.fin || null, 'Status escritura':t(x.StatusEscritura),
+      'Tipo venda':x.TipoVenda == null ? null : String(x.TipoVenda), 'Saldo devedor':o.saldo, 'Dívida MC (118)':o.div, 'Dívida CEF (rotina)':cef,
+      'Atraso CEF (dias)':r ? r.atraso : null, 'Dívida MC cobrável':mcc, 'Total a cobrar':tot, 'Observação':obs || null};
+  });
+  linhas.sort((p, q) => ORD_CL.indexOf(p['Classificação']) - ORD_CL.indexOf(q['Classificação']) || q['Total a cobrar'] - p['Total a cobrar']);
+  // ---- codificação no formato do sistema + conferência
+  const CATS = ['Classificação', 'Carteira', 'Empreendimento', 'Status venda', 'Finalidade', 'Status escritura', 'Tipo venda', 'Observação'];
+  const cat = {}; CATS.forEach(k => cat[k] = [...new Set(linhas.map(l => l[k]).filter(v => v != null))].sort());
+  const idx = {}; CATS.forEach(k => idx[k] = new Map(cat[k].map((v, j) => [v, j])));
+  const rows = linhas.map(l => COLS_BASE.map(k => idx[k] ? (l[k] == null ? null : idx[k].get(l[k])) : l[k]));
+  const classes = {}; linhas.forEach(l => classes[l['Classificação']] = (classes[l['Classificação']] || 0) + 1);
+  const sm = k => r2(linhas.reduce((a, l) => a + l[k], 0));
+  const check = {n:linhas.length, ni:linhas.filter(l => l['Total a cobrar'] > 0).length, vt:sm('Total a cobrar'), vmc:sm('Dívida MC cobrável'), vcef:sm('Dívida CEF (rotina)'),
+    nconf:linhas.filter(l => (l['Observação'] || '').includes('conferir')).length, classes};
+  if (new Set(linhas.map(l => l['Venda (obra+nº)'])).size !== linhas.length) throw new Error('Venda repetida na base gerada.');
+  if (linhas.some(l => Math.abs(l['Dívida MC cobrável'] + l['Dívida CEF (rotina)'] - l['Total a cobrar']) > 0.011)) throw new Error('Total a cobrar diferente de MC cobrável + CEF.');
+  const datas = rot.c.lanc ? rot.L.map(r => isoM(r[rot.c.lanc])).filter(Boolean).sort() : [];
+  return {cols:COLS_BASE, cat, rows, check,
+    diag:{linhas118:L118.length, parcelas:P.length, contratos:porCpf.size, porContrato:nCtr, porCpf:nCpf, naoLocalizados:nl, valorRotina:r2([...porCpf.values()].reduce((a, g) => a + g.dev, 0)),
+      cefNaBase:check.vcef, dataCEF:datas.length ? datas[datas.length - 1] : null}};
+}
+function montaMeta(res, pos118, posCEF, arqs, pdfs) {
+  const br = d => d.split('-').reverse().join('/'), p1 = br(pos118), p2 = br(posCEF), f = t => t.split('{118}').join(p1).split('{CEF}').join(p2);
+  return {versao:VERSAO, gerado:new Date().toLocaleString('pt-BR'), posicao118:p1, posicaoCEF:p2, posicaoISO:pos118, base:arqs.join(' + '),
+    fontes:TXT.fontes.map(f), regras:TXT.regras.map(f), desc:Object.fromEntries(Object.entries(TXT.desc).map(([k, v]) => [k, f(v)])),
+    pdfs:pdfs.map(x => /apresenta/i.test(x.name) ? {nome:'Apresentação executiva', formato:'PDF 16:9', desc:'Reunião e diretoria: uma ideia por página.', arquivo:x.name}
+                                                 : {nome:'Relatório executivo', formato:'PDF A4', desc:'Consulta e conferência: KPIs, perfil, empreendimentos e metodologia.', arquivo:x.name}),
+    check:res.check, rotina:res.diag};
+}
+// tela de atualização: 118 + rotina (+ PDFs opcionais) -> motor -> conferência -> publica
+function telaCarga(el, ctx = {}) {
+  const st = {f118:null, frot:null, pdfs:[]};
+  const hoje = new Date(), isoL = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  el.innerHTML = `<div class="cu">
+    <label class="arq" id="cu-a1"><b>1. Relatório 118 (.xlsx)</b><span id="cu-n1">Exportado do UAU, completo.</span><input type="file" id="cu-118" accept=".xlsx,.xls"></label>
+    <label class="arq" id="cu-a2"><b>2. Rotina fiador do mês (.xlsx)</b><span id="cu-n2">Arquivo da Caixa com as parcelas pagas pela Metrocasa.</span><input type="file" id="cu-rot" accept=".xlsx,.xls"></label>
+    <details><summary>PDFs do relatório e da apresentação (opcional)</summary><input type="file" id="cu-pdf" accept=".pdf" multiple style="margin-top:6px"></details>
+    <button class="btn pri" id="cu-proc" disabled>Processar</button>
+    <div id="cu-res"></div><div class="prog" id="cu-pw" hidden><i id="cu-pb"></i></div><div class="msg" id="cu-msg"></div></div>`;
+  const q = id => el.querySelector('#' + id), msg = (t, erro) => { q('cu-msg').textContent = t || ''; q('cu-msg').style.color = erro ? 'var(--mc-red-700)' : ''; };
+  const pronto = () => { q('cu-proc').disabled = !(st.f118 && st.frot); };
+  q('cu-118').onchange = e => { st.f118 = e.target.files[0] || null; q('cu-n1').textContent = st.f118 ? st.f118.name : 'Exportado do UAU, completo.'; q('cu-a1').classList.toggle('ok', !!st.f118); q('cu-res').innerHTML = ''; pronto(); };
+  q('cu-rot').onchange = e => { st.frot = e.target.files[0] || null; q('cu-n2').textContent = st.frot ? st.frot.name : 'Arquivo da Caixa.'; q('cu-a2').classList.toggle('ok', !!st.frot); q('cu-res').innerHTML = ''; pronto(); };
+  q('cu-pdf').onchange = e => { st.pdfs = [...e.target.files]; };
+  q('cu-proc').onclick = async () => {
+    q('cu-proc').disabled = true; q('cu-res').innerHTML = '';
+    try {
+      msg('Lendo o 118…'); const w1 = await lePlanilha(st.f118); const L118 = linhasAba(w1.Sheets[w1.SheetNames[0]]);
+      msg('Lendo a rotina fiador…'); const w2 = await lePlanilha(st.frot); const rot = abaRotina(w2);
+      if (!rot) throw new Error('Esse arquivo não parece a rotina fiador: nenhuma aba com Número Contrato, CPF e Valor da Parcela.');
+      msg('Buscando o vínculo dos contratos da Caixa…'); const ct = await rpc('cob_contratos');
+      msg('Montando a base…'); await new Promise(z => setTimeout(z, 30));
+      const res = motorBase(L118, rot, ct.mapa || {});
+      st.res = res;
+      const pos118 = isoL(new Date(st.f118.lastModified || hoje)), posCEF = res.diag.dataCEF || isoL(new Date(st.frot.lastModified || hoje));
+      const d = res.diag, k = res.check, b = ctx.base;
+      const dif = (a, z, din) => b ? ` <span class="muted" style="font-size:12px">(${a - z >= 0 ? '+' : ''}${din ? MIx(a - z) : fmtN(a - z)})</span>` : '';
+      q('cu-res').innerHTML = `
+        <div class="res"><div><b>${fmtN(k.n)}</b><span>vendas no universo${dif(k.n, b && b.n)}</span></div><div><b>${fmtN(k.ni)}</b><span>vendas a cobrar${dif(k.ni, b && b.ni)}</span></div>
+          <div><b>${MIx(k.vt)}</b><span>total a cobrar${dif(k.vt, b && b.vt, 1)}</span></div><div><b>${MIx(k.vcef)}</b><span>parcelas da Caixa (rotina)</span></div></div>
+        <div class="av ${d.naoLocalizados.length ? 'al' : ''}">Rotina: ${fmtN(d.parcelas)} parcelas de ${fmtN(d.contratos)} contratos. Ligados à venda: ${fmtN(d.porContrato)} pelo contrato da Caixa e ${fmtN(d.porCpf)} pelo CPF.
+          ${d.naoLocalizados.length ? `<b>${fmtN(d.naoLocalizados.length)} sem venda no 118</b> (${MIx(d.naoLocalizados.reduce((a, x) => a + x.valor, 0))}): ficam fora do total e aparecem em Conferências.` : 'Todos localizados.'}
+          ${b ? `<br>Base no ar hoje: posição de ${b.pos}.` : ''}</div>
+        <div class="dt"><label>Posição do 118<input class="inp" type="date" id="cu-d1" value="${pos118}"></label><label>Débito da rotina na Caixa<input class="inp" type="date" id="cu-d2" value="${posCEF}"></label></div>
+        <button class="btn pri" id="cu-pub">✓ Publicar esta base</button> <button class="btn ghost" id="cu-canc">Cancelar</button>`;
+      msg('Confira os números e publique.');
+      q('cu-canc').onclick = () => telaCarga(el, ctx);
+      q('cu-pub').onclick = async () => {
+        q('cu-pub').disabled = true; q('cu-canc').disabled = true; q('cu-pw').hidden = false;
+        const meta = montaMeta(res, q('cu-d1').value, q('cu-d2').value, [st.f118.name, st.frot.name], st.pdfs);
+        try {
+          const r = await enviaCarga({cols:res.cols, cat:res.cat, rows:res.rows, meta}, st.pdfs, (p, t) => { q('cu-pb').style.width = p + '%'; msg(t); });
+          msg(`Base no ar: ${fmtN(r.linhas)} vendas, ${fmtN(r.a_cobrar)} a cobrar. Recarregando…`); setTimeout(() => location.reload(), 1500);
+        } catch (e) { msg('⚠ ' + msgErro(e), true); q('cu-pub').disabled = false; q('cu-canc').disabled = false; }
+      };
+    } catch (e) { msg('⚠ ' + msgErro(e), true); q('cu-proc').disabled = false; }
   };
+}
+const MIx = v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' mi' : a >= 1e3 ? Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : Math.round(v).toLocaleString('pt-BR'); };
+function semBase() {
+  cg('Nenhuma base no ar', '<div class="sx">Envie o Relatório 118 e a rotina fiador do mês. O sistema monta a base com as regras da cobrança e mostra os números antes de publicar.</div><div id="carga-sb"></div>', 0);
+  $id('cg-p').parentElement.hidden = true;
+  telaCarga($id('carga-sb'));
 }
 async function carregaOnline() {
   cg('Carregando a base', 'Conferindo o seu acesso…', 3);
