@@ -469,7 +469,7 @@ button.pdf .vai svg{width:16px;height:16px}
 
 <script>
 let DADOS = /*__DADOS__*/null;
-const VERSAO = '1.3.0';
+const VERSAO = '1.4.0';
 const ONLINE = true;
 const TXT = {"desc": {"Classificação": "Situação da venda pela regra de cobrança: Inadimplente MC + CEF, Inadimplente MC, Inadimplente CEF, Adimplente; na carteira CRI, Inadimplente CEF ou Sem pendência CEF.", "Carteira": "MC ou CRI, conforme a coluna VENDA CRI do 118. Na carteira CRI só a parcela da Caixa é cobrada.", "Empreendimento": "Nome do empreendimento como vem do 118 (sem acento).", "Unidade": "Unidade vendida.", "Venda (obra+nº)": "Código da venda no UAU: obra + número da venda. Identifica a venda; uma linha por venda.", "Cliente": "Primeiro comprador da venda no 118.", "CPF": "CPF (11 dígitos) ou CNPJ (14 dígitos) do comprador, mantido como texto com zeros à esquerda.", "Data da venda": "Data da venda no 118.", "Status venda": "Status da venda no 118 (Normal ou Quitado nas ativas; outro status só quando o contrato está na rotina fiador).", "Finalidade": "Finalidade da venda no 118.", "Status escritura": "Status da escritura no 118. Vazio quando o 118 não informa.", "Tipo venda": "Tipo de venda no 118.", "Saldo devedor": "Saldo devedor da venda no 118. Zerado quando passa de 1,5 vez o valor da venda (valor sem sentido na origem).", "Dívida MC (118)": "Dívida com a Metrocasa: inadimplência corrigida do 118; usa a bruta quando a corrigida passa de 1,5 vez o valor da venda.", "Dívida CEF (rotina)": "Parcelas da Caixa debitadas da Metrocasa como fiadora na rotina de {CEF}.", "Atraso CEF (dias)": "Maior atraso, em dias, do contrato na rotina fiador. Vazio quando a venda não está na rotina.", "Dívida MC cobrável": "Parte da dívida com a Metrocasa que entra na cobrança. Zero na carteira CRI.", "Total a cobrar": "Dívida MC cobrável + Dívida CEF.", "Observação": "Pontos de conferência: dívida MC maior que o saldo devedor, CRI com dívida MC não cobrada, rotina em venda fora das ativas."}, "fontes": ["Relatório 118 (UAU) · posição de {118}: vendas, carteira, dívida com a Metrocasa e saldo devedor.", "Rotina fiador da Caixa · débito de {CEF}: parcelas pagas pela Metrocasa como fiadora."], "regras": ["Universo: vendas ativas (Normal ou Quitado, finalidades Venda aprovada, Recompra, Repasse futuro, Transferência assistida, Solicitação de distrato de venda e Processo retomada), mais os contratos da rotina fiador em vendas fora das ativas.", "Inadimplente: dívida com a Metrocasa maior que zero ou parcela da Caixa em atraso.", "Quando a venda deve às duas, a classificação mostra as duas pendências (Inadimplente MC + CEF).", "Carteira CRI: só a parcela da Caixa entra na cobrança; a dívida com a Metrocasa fica registrada e fora do total.", "Fora da cobrança: empreendimentos A Itaim, Lantação Sistema e Aclimação.", "Rotina fiador ligada à venda pelo contrato da Caixa (vínculo da Movimentação Financeira guardado no banco); sem contrato, pelo CPF (venda ativa mais recente).", "Avalista: fora desta versão (o 118 não traz avalistas).", "Datas diferentes: dívida com a Metrocasa de {118}; parcela da Caixa de {CEF}."]};
 let SESSAO = null;
@@ -1222,7 +1222,7 @@ RENDER.admin = () => {
       <dl class="resumo-cfg"><dt>Posição</dt><dd>118 de ${M.posicao118} · Caixa de ${M.posicaoCEF}</dd><dt>Arquivo de origem</dt><dd>${esc(M.base)}</dd>
         <dt>Gerada pelo motor</dt><dd>${esc(M.gerado)}</dd><dt>Carregada no banco</dt><dd>${v.concluida_em ? new Date(v.concluida_em).toLocaleString('pt-BR') : '—'} · ${esc(v.por || '—')}</dd>
         <dt>Vendas</dt><dd>${N0(v.linhas)}</dd><dt>Conferência</dt><dd>${CHECK.ok ? 'números conferidos com o relatório' : '<b style="color:var(--mc-red-700)">divergente</b>'}</dd></dl></div>
-    <div class="card"><div class="cab"><h2>Atualizar a base <small>118 + rotina fiador do mês</small></h2></div><div id="carga-ui"></div></div>
+    <div class="card"><div class="cab"><h2>Atualizar a base <small>rotina fiador do mês + 118 da Base Central</small></h2></div><div id="carga-ui"></div></div>
   </div>
   <div class="card" style="margin-top:18px"><div class="cab"><h2>Acessos <small>quem pode abrir o sistema</small></h2></div>
     <div class="fl" style="margin-bottom:10px"><input class="inp" id="u-email" type="email" placeholder="e-mail do login" style="max-width:320px;flex:1 1 240px">
@@ -1660,6 +1660,7 @@ function msgErro(e) {
     : /nao_pode_rebaixar/.test(m) ? 'Você não pode tirar o seu próprio acesso de admin.'
     : /invalid login credentials/i.test(m) ? 'E-mail ou senha incorretos.'
     : /carga_divergente/.test(m) ? 'A carga não confere com os números do motor e foi descartada (' + m.replace(/^.*carga_divergente:\s*/, '') + '). A base anterior continua no ar.'
+    : /carga_118_mudou/.test(m) ? 'O 118 da Base Central foi trocado enquanto era lido. Clique em Processar de novo.'
     : /failed to fetch|networkerror/i.test(m) ? 'Sem conexão com o banco. Verifique a internet e tente de novo.'
     : m;
 }
@@ -1726,7 +1727,24 @@ function carregaXLSX() {
 async function lePlanilha(f) { await carregaXLSX(); return XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false, dense:true}); }
 const linhasAba = ws => XLSX.utils.sheet_to_json(ws, {defval:null, raw:true});
 const COLS_118 = ['Obra_Ven', 'Num_Ven', 'StatusVenda', 'Finalidade', 'InadimplenteCorrig', 'Inadimplencia', 'VlrVenda', 'SaldoDevedor', 'VENDA CRI',
-  'Empreendimento', 'Unid', 'Cliente', 'CPF', 'Data_Ven', 'StatusEscritura', 'TipoVenda'];
+  'Empreendimento', 'Unid', 'Cliente', 'CPF', 'Data_Ven', 'StatusEscritura', 'TipoVenda'];   // mesma ordem de public.cob_118
+// 118 da Base Central (09/12/2026): as 16 colunas do motor, na ordem do arquivo; valores como texto (o motor já aceita)
+const BC_URL = 'https://pdr-aqui.github.io/base-central/';
+async function le118Base(info, prog) {
+  const P = 5000, fx = [];
+  for (let i = 1; i <= (info.max_linha || 0); i += P) fx.push([i, Math.min(info.max_linha, i + P - 1)]);
+  const partes = new Array(fx.length); let feitas = 0;
+  const pega = async j => {
+    for (let t = 0; ; t++) {
+      try { partes[j] = await rpc('cob_118', {p_carga:info.carga, p_de:fx[j][0], p_ate:fx[j][1]}); prog && prog(++feitas / fx.length); return; }
+      catch (e) { if (t >= 2 || /carga_118_mudou/.test(e.message)) throw e; await new Promise(z => setTimeout(z, 800 * (t + 1))); }
+    }
+  };
+  const fila = fx.map((_, j) => j); await Promise.all([0, 1, 2, 3].map(async () => { while (fila.length) await pega(fila.shift()); }));
+  const L = partes.flat().map(a => Object.fromEntries(COLS_118.map((c, k) => [c, a[k + 1] ?? null])));
+  if (L.length !== info.linhas) throw new Error(`O 118 da Base Central veio incompleto (${fmtN(L.length)} de ${fmtN(info.linhas)} linhas). Tente de novo.`);
+  return L;
+}
 function abaRotina(wb) {
   const col = (cs, ch) => cs.find(c => saM(c).includes(ch));
   let melhor = null;
@@ -1816,32 +1834,39 @@ function montaMeta(res, pos118, posCEF, arqs, pdfs) {
                                                  : {nome:'Relatório executivo', formato:'PDF A4', desc:'Consulta e conferência: KPIs, perfil, empreendimentos e metodologia.', arquivo:x.name}),
     check:res.check, rotina:res.diag};
 }
-// tela de atualização: 118 + rotina (+ PDFs opcionais) -> motor -> conferência -> publica
+// tela de atualização: rotina (+ PDFs opcionais) + 118 da Base Central -> motor -> conferência -> publica
 function telaCarga(el, ctx = {}) {
-  const st = {f118:null, frot:null, pdfs:[]};
+  const st = {i118:null, frot:null, pdfs:[]};
   const hoje = new Date(), isoL = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   el.innerHTML = `<div class="cu">
-    <label class="arq" id="cu-a1"><b>1. Relatório 118 (.xlsx)</b><span id="cu-n1">Exportado do UAU, completo.</span><input type="file" id="cu-118" accept=".xlsx,.xls"></label>
+    <div class="arq" id="cu-a1"><b>1. Relatório 118 · vem da Base Central</b><span id="cu-n1">Buscando o 118 publicado na Base Central…</span></div>
     <label class="arq" id="cu-a2"><b>2. Rotina fiador do mês (.xlsx)</b><span id="cu-n2">Arquivo da Caixa com as parcelas pagas pela Metrocasa.</span><input type="file" id="cu-rot" accept=".xlsx,.xls"></label>
     <details><summary>PDFs do relatório e da apresentação (opcional)</summary><input type="file" id="cu-pdf" accept=".pdf" multiple style="margin-top:6px"></details>
     <button class="btn pri" id="cu-proc" disabled>Processar</button>
     <div id="cu-res"></div><div class="prog" id="cu-pw" hidden><i id="cu-pb"></i></div><div class="msg" id="cu-msg"></div></div>`;
   const q = id => el.querySelector('#' + id), msg = (t, erro) => { q('cu-msg').textContent = t || ''; q('cu-msg').style.color = erro ? 'var(--mc-red-700)' : ''; };
-  const pronto = () => { q('cu-proc').disabled = !(st.f118 && st.frot); };
-  q('cu-118').onchange = e => { st.f118 = e.target.files[0] || null; q('cu-n1').textContent = st.f118 ? st.f118.name : 'Exportado do UAU, completo.'; q('cu-a1').classList.toggle('ok', !!st.f118); q('cu-res').innerHTML = ''; pronto(); };
+  const pronto = () => { q('cu-proc').disabled = !(st.i118 && st.frot); };
+  const brD = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
+  const lnkBC = t => `<a href="${BC_URL}#/carga/118" target="_blank" rel="noopener">${t}</a>`;
+  rpc('cob_118_info').then(i => {
+    st.i118 = i && i.carga ? i : null;
+    if (!st.i118) { q('cu-n1').innerHTML = `Nenhum 118 publicado na Base Central. ${lnkBC('Publicar lá')} e volte aqui.`; return; }
+    q('cu-n1').innerHTML = `<b style="font-weight:600">${esc(i.arquivo || '118')}</b> · posição ${brD(i.data_base || i.em)} · ${fmtN(i.linhas)} linhas · publicado em ${new Date(i.em).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'})}.<br>Para usar um 118 mais novo, ${lnkBC('atualize na Base Central')} antes.`;
+    q('cu-a1').classList.add('ok'); pronto();
+  }).catch(e => { q('cu-n1').textContent = '⚠ ' + msgErro(e); });
   q('cu-rot').onchange = e => { st.frot = e.target.files[0] || null; q('cu-n2').textContent = st.frot ? st.frot.name : 'Arquivo da Caixa.'; q('cu-a2').classList.toggle('ok', !!st.frot); q('cu-res').innerHTML = ''; pronto(); };
   q('cu-pdf').onchange = e => { st.pdfs = [...e.target.files]; };
   q('cu-proc').onclick = async () => {
     q('cu-proc').disabled = true; q('cu-res').innerHTML = '';
     try {
-      msg('Lendo o 118…'); const w1 = await lePlanilha(st.f118); const L118 = linhasAba(w1.Sheets[w1.SheetNames[0]]);
+      msg('Lendo o 118 da Base Central…'); const L118 = await le118Base(st.i118, p => msg(`Lendo o 118 da Base Central… ${Math.round(100 * p)}%`));
       msg('Lendo a rotina fiador…'); const w2 = await lePlanilha(st.frot); const rot = abaRotina(w2);
       if (!rot) throw new Error('Esse arquivo não parece a rotina fiador: nenhuma aba com Número Contrato, CPF e Valor da Parcela.');
       msg('Buscando o vínculo dos contratos da Caixa…'); const ct = await rpc('cob_contratos');
       msg('Montando a base…'); await new Promise(z => setTimeout(z, 30));
       const res = motorBase(L118, rot, ct.mapa || {});
       st.res = res;
-      const pos118 = isoL(new Date(st.f118.lastModified || hoje)), posCEF = res.diag.dataCEF || isoL(new Date(st.frot.lastModified || hoje));
+      const pos118 = String(st.i118.data_base || st.i118.em || isoL(hoje)).slice(0, 10), posCEF = res.diag.dataCEF || isoL(new Date(st.frot.lastModified || hoje));
       const d = res.diag, k = res.check, b = ctx.base;
       const dif = (a, z, din) => b ? ` <span class="muted" style="font-size:12px">(${a - z >= 0 ? '+' : ''}${din ? MIx(a - z) : fmtN(a - z)})</span>` : '';
       q('cu-res').innerHTML = `
@@ -1857,18 +1882,18 @@ function telaCarga(el, ctx = {}) {
       q('cu-canc').onclick = () => telaCarga(el, ctx);
       q('cu-pub').onclick = async () => {
         q('cu-pub').disabled = true; q('cu-canc').disabled = true; q('cu-pw').hidden = false;
-        const meta = montaMeta(res, q('cu-d1').value, q('cu-d2').value, [st.f118.name, st.frot.name], st.pdfs);
+        const meta = montaMeta(res, q('cu-d1').value, q('cu-d2').value, [`${st.i118.arquivo || '118'} (Base Central, carga ${st.i118.carga})`, st.frot.name], st.pdfs);
         try {
           const r = await enviaCarga({cols:res.cols, cat:res.cat, rows:res.rows, meta}, st.pdfs, (p, t) => { q('cu-pb').style.width = p + '%'; msg(t); });
           msg(`Base no ar: ${fmtN(r.linhas)} vendas, ${fmtN(r.a_cobrar)} a cobrar. Recarregando…`); setTimeout(() => location.reload(), 1500);
         } catch (e) { msg('⚠ ' + msgErro(e), true); q('cu-pub').disabled = false; q('cu-canc').disabled = false; }
       };
-    } catch (e) { msg('⚠ ' + msgErro(e), true); q('cu-proc').disabled = false; }
+    } catch (e) { if (/carga_118_mudou/.test(e.message)) return telaCarga(el, ctx); msg('⚠ ' + msgErro(e), true); q('cu-proc').disabled = false; }
   };
 }
 const MIx = v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' mi' : a >= 1e3 ? Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : Math.round(v).toLocaleString('pt-BR'); };
 function semBase() {
-  cg('Nenhuma base no ar', '<div class="sx">Envie o Relatório 118 e a rotina fiador do mês. O sistema monta a base com as regras da cobrança e mostra os números antes de publicar.</div><div id="carga-sb"></div>', 0);
+  cg('Nenhuma base no ar', '<div class="sx">Envie a rotina fiador do mês; o 118 vem da Base Central. O sistema monta a base com as regras da cobrança e mostra os números antes de publicar.</div><div id="carga-sb"></div>', 0);
   $id('cg-p').parentElement.hidden = true;
   telaCarga($id('carga-sb'));
 }
